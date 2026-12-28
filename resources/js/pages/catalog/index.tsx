@@ -122,8 +122,13 @@ export default function CatalogIndex({ products, categories, filters }: Props) {
                                 size="sm"
                                 disabled={!link.url}
                                 onClick={() => link.url && router.visit(link.url)}
-                                dangerouslySetInnerHTML={{ __html: link.label }}
-                            />
+                            >
+                                {link.label
+                                    .replace(/&laquo;/g, '«')
+                                    .replace(/&raquo;/g, '»')
+                                    .replace(/&amp;/g, '&')
+                                    .replace(/<[^>]*>/g, '')}
+                            </Button>
                         ))}
                     </div>
                 )}
