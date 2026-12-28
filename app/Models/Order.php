@@ -21,6 +21,11 @@ use Illuminate\Support\Carbon;
  * @property string|null $payment_method
  * @property string|null $payment_evidence_path
  * @property string|null $shipping_address
+ * @property int $subtotal_amount
+ * @property int $shipping_amount
+ * @property int $tax_amount
+ * @property int $discount_amount
+ * @property string|null $discount_code
  * @property int $total_amount
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -41,6 +46,11 @@ class Order extends Model
         'payment_method',
         'payment_evidence_path',
         'shipping_address',
+        'subtotal_amount',
+        'shipping_amount',
+        'tax_amount',
+        'discount_amount',
+        'discount_code',
         'total_amount',
     ];
 
@@ -54,6 +64,10 @@ class Order extends Model
         return [
             'link_consumed_at' => 'datetime',
             'payment_due_at' => 'datetime',
+            'subtotal_amount' => 'integer',
+            'shipping_amount' => 'integer',
+            'tax_amount' => 'integer',
+            'discount_amount' => 'integer',
             'total_amount' => 'integer',
         ];
     }

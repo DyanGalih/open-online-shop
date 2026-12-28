@@ -24,5 +24,9 @@ class CheckoutData extends Data
 
         #[In('midtrans', 'manual')]
         public string $paymentMethod,
+
+        public ?string $discountCode = null,
+
+        public ?int $expectedTotal = null,
     ) {}
 }

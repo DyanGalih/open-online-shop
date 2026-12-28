@@ -15,5 +15,10 @@ class CheckoutDetailsData extends Data
         public DataCollection $cartItems,
         public int $total,
         public bool $requiresShipping,
+        public int $subtotal = 0,
+        public int $shipping = 0,
+        public int $tax = 0,
+        public int $discount = 0,
+        public ?string $discountCode = null,
     ) {}
 }

@@ -24,8 +24,11 @@ use App\Http\Controllers\Auth\AuthShowRegisterController;
 use App\Http\Controllers\Auth\RequestMagicLinkController;
 use App\Http\Controllers\Auth\VerifyMagicLinkController;
 use App\Http\Controllers\Cart\CartAddController;
+use App\Http\Controllers\Cart\CartClearController;
 use App\Http\Controllers\Cart\CartRemoveController;
 use App\Http\Controllers\Cart\CartSyncController;
+use App\Http\Controllers\Cart\CartUpdateController;
+use App\Http\Controllers\Checkout\ApplyDiscountController;
 use App\Http\Controllers\Checkout\CheckoutIndexController;
 use App\Http\Controllers\Checkout\CheckoutProcessController;
 use App\Http\Controllers\Customer\AddressDestroyController;
@@ -54,10 +57,13 @@ Route::get('/', HomeController::class)->name('home');
 Route::get('/catalog', CatalogIndexController::class)->name('catalog.index');
 Route::post('/gift-box', GiftBoxStoreController::class)->name('gift-box.store');
 Route::post('/cart/add', CartAddController::class)->name('cart.add');
+Route::patch('/cart/update', CartUpdateController::class)->name('cart.update');
 Route::delete('/cart/remove/{product_id}', CartRemoveController::class)->name('cart.remove');
+Route::delete('/cart/clear', CartClearController::class)->name('cart.clear');
 Route::post('/cart/sync', CartSyncController::class)->name('cart.sync');
 
 Route::get('/checkout', CheckoutIndexController::class)->name('checkout.index');
+Route::post('/checkout/discount', ApplyDiscountController::class)->name('checkout.discount');
 Route::post('/checkout/process', CheckoutProcessController::class)->name('checkout.process');
 Route::post('/webhooks/midtrans', MidtransController::class)->name('webhooks.midtrans');
 
