@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminOrderApproveController;
 use App\Http\Controllers\Admin\AdminOrderFulfillmentController;
 use App\Http\Controllers\Admin\AdminOrderIndexController;
+use App\Http\Controllers\Admin\AdminOrderRefundController;
 use App\Http\Controllers\Admin\AdminOrderRejectController;
 use App\Http\Controllers\Admin\AdminOrderShowController;
 use App\Http\Controllers\Admin\AdminReturnReviewController;
@@ -133,6 +134,7 @@ Route::middleware(['auth', EnsureAdminRole::class])->prefix('admin')->name('admi
     Route::post('/orders/{id}/approve', AdminOrderApproveController::class)->name('orders.approve');
     Route::post('/orders/{id}/reject', AdminOrderRejectController::class)->name('orders.reject');
     Route::post('/orders/{order}/fulfillment', AdminOrderFulfillmentController::class)->name('orders.fulfillment');
+    Route::post('/orders/{order}/refund', AdminOrderRefundController::class)->name('orders.refund');
     Route::post('/returns/{orderReturn}/review', AdminReturnReviewController::class)->name('returns.review');
 
     Route::get('/categories', CategoryIndexController::class)->name('categories.index');

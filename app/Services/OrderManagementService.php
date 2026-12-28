@@ -2,10 +2,13 @@
 
 namespace App\Services;
 
+use App\Contracts\PaymentGateway;
 use App\Mail\OrderStatusUpdate;
 use App\Models\Order;
+use App\Models\Payment;
 use App\Models\Product;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 
@@ -25,7 +28,10 @@ class OrderManagementService
         'cancelled' => [],
     ];
 
-    public function __construct(private InvoiceService $invoiceService) {}
+    public function __construct(
+        private InvoiceService $invoiceService,
+        private PaymentGateway $paymentGateway,
+    ) {}
 
     public function markAsPaid(Order $order): void
     {
@@ -130,32 +136,80 @@ class OrderManagementService
 
     public function processWebhookPayment(string $orderId, string $status, string|int|null $grossAmount = null, ?string $signatureKey = null, ?string $statusCode = null): bool
     {
-        $serverKey = config('services.midtrans.server_key');
-        if (! $serverKey || ! $signatureKey || ! $statusCode || $grossAmount === null) {
+        if (! $statusCode || ! $this->paymentGateway->verifyWebhookSignature($orderId, $statusCode, $grossAmount, $signatureKey)) {
+            Log::warning('Payment webhook rejected: invalid signature', [
+                'order_id' => $orderId,
+                'provider' => $this->paymentGateway->name(),
+            ]);
+
             return false;
         }
 
-        $expectedSignature = hash('sha512', $orderId.$statusCode.$grossAmount.$serverKey);
-        if (! hash_equals($expectedSignature, $signatureKey)) {
-            return false;
-        }
+        return DB::transaction(function () use ($orderId, $status, $grossAmount, $statusCode) {
+            $order = Order::query()->whereKey($orderId)->lockForUpdate()->first();
+            if (! $order) {
+                return false;
+            }
 
-        $order = Order::find($orderId);
-        if (! $order) {
-            return false;
-        }
+            if ((float) $grossAmount !== (float) $order->total_amount) {
+                return false;
+            }
 
-        if ((float) $grossAmount !== (float) $order->total_amount) {
-            return false;
-        }
+            $payment = Payment::query()
+                ->where('order_id', $order->id)
+                ->where('provider', $this->paymentGateway->name())
+                ->latest()
+                ->lockForUpdate()
+                ->first();
 
-        if ($status === 'capture' || $status === 'settlement') {
-            $this->markAsPaid($order);
-        } elseif ($status === 'cancel' || $status === 'deny' || $status === 'expire') {
-            $this->markAsFailed($order);
-        }
+            if (! $payment) {
+                $payment = Payment::create([
+                    'order_id' => $order->id,
+                    'provider' => $this->paymentGateway->name(),
+                    'provider_reference' => $this->paymentGateway->name().'-'.$order->id,
+                    'status' => $order->payment_status ?: 'pending',
+                    'amount' => $order->total_amount,
+                    'currency' => $order->currency ?: 'IDR',
+                ]);
+            }
 
-        return true;
+            $payment->webhook_events_count += 1;
+            $payment->last_webhook_payload = [
+                'status' => $status,
+                'status_code' => $statusCode,
+                'gross_amount' => $grossAmount,
+            ];
+
+            if ($status === 'capture' || $status === 'settlement') {
+                if (! in_array($order->payment_status, ['paid', 'refunded'], true)) {
+                    $payment->status = 'paid';
+                    $payment->paid_at = now();
+                    $payment->save();
+                    $this->markAsPaid($order);
+
+                    return true;
+                }
+
+                $payment->save();
+
+                return true;
+            }
+
+            if ($status === 'cancel' || $status === 'deny' || $status === 'expire') {
+                // Prevent out-of-order failure/expiry webhooks from regressing paid or refunded orders (OOS-20)
+                if (! in_array($order->payment_status, ['paid', 'refunded'], true)) {
+                    $payment->status = $status === 'expire' ? 'expired' : 'failed';
+                    $payment->save();
+                    $this->markAsFailed($order);
+
+                    return true;
+                }
+            }
+
+            $payment->save();
+
+            return true;
+        });
     }
 
     /**
