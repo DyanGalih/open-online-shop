@@ -23,6 +23,11 @@ class CheckoutIndexController extends Controller
 
         return Inertia::render('storefront/checkout', [
             'cartItems' => $details->cartItems,
+            'subtotal' => $details->subtotal,
+            'shipping' => $details->shipping,
+            'tax' => $details->tax,
+            'discount' => $details->discount,
+            'discountCode' => $details->discountCode,
             'total' => $details->total,
             'requiresShipping' => $details->requiresShipping,
         ]);
