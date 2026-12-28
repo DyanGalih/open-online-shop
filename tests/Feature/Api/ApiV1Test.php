@@ -42,6 +42,37 @@ test('authenticated api requests return active products', function () {
         ->assertJsonFragment(['name' => 'API Product']);
 });
 
+test('api products endpoint clamps per_page and excludes private file_path attribute', function () {
+    $user = User::factory()->create();
+    Sanctum::actingAs($user);
+
+    $category = Category::create([
+        'name' => 'API Digital',
+        'slug' => 'api-digital',
+    ]);
+
+    Product::create([
+        'category_id' => $category->id,
+        'name' => 'Digital Guide',
+        'slug' => 'digital-guide',
+        'description' => 'Private file product',
+        'price' => 15000,
+        'status' => 'active',
+        'stock' => 10,
+        'is_digital' => true,
+        'file_path' => 'digital_products/secret.pdf',
+    ]);
+
+    $highResponse = $this->getJson('/api/v1/products?per_page=100000');
+    $highResponse->assertOk()
+        ->assertJsonPath('per_page', 100)
+        ->assertJsonMissingPath('data.0.file_path');
+
+    $lowResponse = $this->getJson('/api/v1/products?per_page=0');
+    $lowResponse->assertOk()
+        ->assertJsonPath('per_page', 1);
+});
+
 test('dispatch webhook job calculates valid hmac signature header', function () {
     Http::fake([
         'https://example.com/webhook' => Http::response(['status' => 'received'], 200),

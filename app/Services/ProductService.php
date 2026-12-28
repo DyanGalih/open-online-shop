@@ -7,6 +7,7 @@ use App\Data\ProductUpdateData;
 use App\Data\VariantStoreData;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -77,5 +78,36 @@ class ProductService
     public function deleteProduct(Product $product): void
     {
         $product->delete();
+    }
+
+    /**
+     * Paginate active catalog products with clamped page size and safe public columns.
+     *
+     * @return LengthAwarePaginator<int, Product>
+     */
+    public function paginateActiveProducts(int $perPage = 15): LengthAwarePaginator
+    {
+        $clampedPerPage = max(1, min($perPage, 100));
+
+        return Product::query()
+            ->select([
+                'id',
+                'category_id',
+                'name',
+                'slug',
+                'description',
+                'price',
+                'is_digital',
+                'stock',
+                'status',
+                'rating',
+                'reviews_count',
+                'created_at',
+                'updated_at',
+            ])
+            ->where('status', 'active')
+            ->with(['category:id,name,slug'])
+            ->latest('id')
+            ->paginate($clampedPerPage);
     }
 }
