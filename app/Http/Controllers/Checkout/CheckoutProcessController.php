@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Services\CheckoutService;
 use App\Services\PaymentService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -20,7 +21,13 @@ class CheckoutProcessController extends Controller
             return redirect('/')->with('error', 'Cart is empty');
         }
 
-        $order = $checkoutService->processCheckout($data, $cart);
+        $result = $checkoutService->processCheckout($data, $cart, $request->user());
+        $order = $result['order'];
+
+        // Only log in if the user account was genuinely created as new (prevents account takeover)
+        if ($result['is_new_user']) {
+            Auth::login($result['user']);
+        }
 
         $request->session()->forget('cart');
 

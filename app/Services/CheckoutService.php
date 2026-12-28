@@ -9,7 +9,7 @@ use App\Mail\CheckoutConfirmation;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
-use Illuminate\Support\Facades\Auth;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -52,19 +52,19 @@ class CheckoutService
         );
     }
 
-    /** @param array<string, int> $cart */
-    public function processCheckout(CheckoutData $data, array $cart): Order
+    /**
+     * @param  array<string, int>  $cart
+     * @return array{order: Order, user: User, is_new_user: bool}
+     */
+    public function processCheckout(CheckoutData $data, array $cart, ?User $authenticatedUser = null): array
     {
-        $user = Auth::user();
+        $user = $authenticatedUser;
+        $isNewUser = false;
 
         if (! $user) {
             $registrationResult = $this->guestRegistration->registerGuest($data->email, $data->name);
             $user = $registrationResult['user'];
-
-            // Only log in if the user account was genuinely created as new (prevents account takeover)
-            if ($registrationResult['is_new']) {
-                Auth::login($user);
-            }
+            $isNewUser = $registrationResult['is_new'];
         }
 
         $products = Product::whereIn('id', array_keys($cart))->get();
@@ -101,6 +101,10 @@ class CheckoutService
         $signedUrl = $this->signedUrlService->generateCheckoutLink($order);
         Mail::to($user->email)->queue(new CheckoutConfirmation($order, $signedUrl));
 
-        return $order;
+        return [
+            'order' => $order,
+            'user' => $user,
+            'is_new_user' => $isNewUser,
+        ];
     }
 }

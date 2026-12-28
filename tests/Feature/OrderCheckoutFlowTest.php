@@ -30,10 +30,12 @@ it('creates guest checkout order and queues signed confirmation email without au
     );
 
     $checkoutService = app(CheckoutService::class);
-    $order = $checkoutService->processCheckout($checkoutData, [$product->id => 1]);
+    $result = $checkoutService->processCheckout($checkoutData, [$product->id => 1]);
+    $order = $result['order'];
 
     expect($order->user_id)->toBe($existingUser->id)
         ->and($order->payment_due_at)->not->toBeNull()
+        ->and($result['is_new_user'])->toBeFalse() // Must NOT flag existing user for login (SEC-001)
         ->and(Auth::check())->toBeFalse(); // Must NOT be logged in as victim (SEC-001)
 
     Mail::assertQueued(CheckoutConfirmation::class, function ($mail) use ($order) {

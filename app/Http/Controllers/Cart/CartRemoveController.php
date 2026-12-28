@@ -11,7 +11,9 @@ class CartRemoveController extends Controller
 {
     public function __invoke(Request $request, string $product_id, CartService $cartService): RedirectResponse
     {
-        $cartService->removeProduct($request, $product_id);
+        /** @var array<int|string, int> $cart */
+        $cart = $request->session()->get('cart', []);
+        $request->session()->put('cart', $cartService->removeProduct($cart, $product_id));
 
         return redirect()->back()->with('success', 'Product removed from cart.');
     }
