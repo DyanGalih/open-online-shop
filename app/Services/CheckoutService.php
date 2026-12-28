@@ -72,7 +72,25 @@ class CheckoutService
             $isNewUser = $registrationResult['is_new'];
         }
 
-        $order = DB::transaction(function () use ($user, $data, $cart) {
+        $idempotencyKey = $data->idempotencyKey !== null && trim($data->idempotencyKey) !== ''
+            ? trim($data->idempotencyKey)
+            : null;
+
+        if ($idempotencyKey !== null) {
+            $existingOrder = Order::query()
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            if ($existingOrder !== null) {
+                return [
+                    'order' => $existingOrder,
+                    'user' => $existingOrder->user,
+                    'is_new_user' => false,
+                ];
+            }
+        }
+
+        $order = DB::transaction(function () use ($user, $data, $cart, $idempotencyKey) {
             $products = Product::query()
                 ->whereIn('id', array_keys($cart))
                 ->lockForUpdate()
@@ -94,10 +112,15 @@ class CheckoutService
                 ]);
             }
 
+            $currency = (string) config('shop.currency', 'IDR');
+
             $order = Order::create([
                 'user_id' => $user->id,
                 'status' => 'pending',
+                'payment_status' => 'pending',
+                'fulfillment_status' => 'unfulfilled',
                 'session_key' => Str::random(40),
+                'idempotency_key' => $idempotencyKey,
                 'payment_due_at' => now()->addHour(),
                 'payment_method' => $data->paymentMethod,
                 'shipping_address' => $data->shippingAddress,
@@ -107,17 +130,22 @@ class CheckoutService
                 'discount_amount' => $totals['discount'],
                 'discount_code' => $totals['discountCode'],
                 'total_amount' => $totals['total'],
+                'currency' => $currency,
             ]);
 
             foreach ($products as $product) {
                 $qty = $cart[$product->id];
+                $defaultVariant = $product->variants()->where('is_default', true)->first();
 
                 OrderItem::create([
                     'order_id' => $order->id,
                     'product_id' => $product->id,
                     'product_name' => $product->name,
+                    'sku' => $defaultVariant?->sku,
                     'price' => $product->price,
+                    'currency' => $currency,
                     'quantity' => $qty,
+                    'line_total' => $product->price * $qty,
                 ]);
             }
 

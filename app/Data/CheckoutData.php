@@ -28,5 +28,7 @@ class CheckoutData extends Data
         public ?string $discountCode = null,
 
         public ?int $expectedTotal = null,
+
+        public ?string $idempotencyKey = null,
     ) {}
 }

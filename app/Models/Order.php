@@ -15,7 +15,16 @@ use Illuminate\Support\Carbon;
  * @property string $id
  * @property int $user_id
  * @property string $status
+ * @property string $payment_status
+ * @property string $fulfillment_status
+ * @property string|null $tracking_number
+ * @property string|null $carrier
+ * @property Carbon|null $packed_at
+ * @property Carbon|null $shipped_at
+ * @property Carbon|null $delivered_at
+ * @property Carbon|null $cancelled_at
  * @property string|null $session_key
+ * @property string|null $idempotency_key
  * @property Carbon|null $link_consumed_at
  * @property Carbon|null $payment_due_at
  * @property string|null $payment_method
@@ -27,6 +36,7 @@ use Illuminate\Support\Carbon;
  * @property int $discount_amount
  * @property string|null $discount_code
  * @property int $total_amount
+ * @property string $currency
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property User $user
@@ -40,7 +50,16 @@ class Order extends Model
     protected $fillable = [
         'user_id',
         'status',
+        'payment_status',
+        'fulfillment_status',
+        'tracking_number',
+        'carrier',
+        'packed_at',
+        'shipped_at',
+        'delivered_at',
+        'cancelled_at',
         'session_key',
+        'idempotency_key',
         'link_consumed_at',
         'payment_due_at',
         'payment_method',
@@ -52,6 +71,7 @@ class Order extends Model
         'discount_amount',
         'discount_code',
         'total_amount',
+        'currency',
     ];
 
     /**
@@ -64,6 +84,10 @@ class Order extends Model
         return [
             'link_consumed_at' => 'datetime',
             'payment_due_at' => 'datetime',
+            'packed_at' => 'datetime',
+            'shipped_at' => 'datetime',
+            'delivered_at' => 'datetime',
+            'cancelled_at' => 'datetime',
             'subtotal_amount' => 'integer',
             'shipping_amount' => 'integer',
             'tax_amount' => 'integer',
@@ -82,5 +106,11 @@ class Order extends Model
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    /** @return HasMany<OrderReturn, $this> */
+    public function returns(): HasMany
+    {
+        return $this->hasMany(OrderReturn::class);
     }
 }
