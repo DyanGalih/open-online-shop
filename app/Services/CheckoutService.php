@@ -93,6 +93,7 @@ class CheckoutService
         $order = DB::transaction(function () use ($user, $data, $cart, $idempotencyKey) {
             $products = Product::query()
                 ->whereIn('id', array_keys($cart))
+                ->with(['variants' => fn ($query) => $query->where('is_default', true)])
                 ->lockForUpdate()
                 ->get();
 
@@ -133,11 +134,15 @@ class CheckoutService
                 'currency' => $currency,
             ]);
 
+            $now = now();
+            $orderItems = [];
+
             foreach ($products as $product) {
                 $qty = $cart[$product->id];
-                $defaultVariant = $product->variants()->where('is_default', true)->first();
+                $defaultVariant = $product->variants->first();
 
-                OrderItem::create([
+                $orderItems[] = [
+                    'id' => strtolower((string) Str::ulid()),
                     'order_id' => $order->id,
                     'product_id' => $product->id,
                     'product_name' => $product->name,
@@ -146,7 +151,13 @@ class CheckoutService
                     'currency' => $currency,
                     'quantity' => $qty,
                     'line_total' => $product->price * $qty,
-                ]);
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+            }
+
+            if ($orderItems !== []) {
+                OrderItem::insert($orderItems);
             }
 
             return $order;

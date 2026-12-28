@@ -64,6 +64,9 @@ class CatalogService
     /** @return Collection<int, Category> */
     public function getAllCategories(): Collection
     {
-        return Category::all();
+        return Category::query()
+            ->select(['id', 'name', 'slug'])
+            ->orderBy('name')
+            ->get();
     }
 }
