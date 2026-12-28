@@ -2,9 +2,11 @@
 
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminOrderApproveController;
+use App\Http\Controllers\Admin\AdminOrderFulfillmentController;
 use App\Http\Controllers\Admin\AdminOrderIndexController;
 use App\Http\Controllers\Admin\AdminOrderRejectController;
 use App\Http\Controllers\Admin\AdminOrderShowController;
+use App\Http\Controllers\Admin\AdminReturnReviewController;
 use App\Http\Controllers\Admin\CategoryDestroyController;
 use App\Http\Controllers\Admin\CategoryIndexController;
 use App\Http\Controllers\Admin\CategoryStoreController;
@@ -41,6 +43,7 @@ use App\Http\Controllers\Orders\DownloadController;
 use App\Http\Controllers\Orders\OrderHistoryIndexController;
 use App\Http\Controllers\Orders\OrderHistoryShowController;
 use App\Http\Controllers\Orders\OrderHistoryUploadProofController;
+use App\Http\Controllers\Orders\OrderReturnStoreController;
 use App\Http\Controllers\Orders\ViewCheckoutOrderController;
 use App\Http\Controllers\Reviews\StoreReviewController;
 use App\Http\Controllers\Storefront\CatalogIndexController;
@@ -112,6 +115,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/orders/{order}', OrderHistoryShowController::class)->name('orders.show');
     Route::post('/orders/{order}/payment-proof', OrderHistoryUploadProofController::class)->name('orders.payment-proof');
     Route::get('/orders/{order}/download/{product}', DownloadController::class)->name('orders.download');
+    Route::post('/orders/{order}/returns', OrderReturnStoreController::class)->name('orders.returns.store');
 
     Route::post('/addresses', AddressStoreController::class)->name('addresses.store');
     Route::delete('/addresses/{address}', AddressDestroyController::class)->name('addresses.destroy');
@@ -128,6 +132,8 @@ Route::middleware(['auth', EnsureAdminRole::class])->prefix('admin')->name('admi
     Route::get('/orders/{id}', AdminOrderShowController::class)->name('orders.show');
     Route::post('/orders/{id}/approve', AdminOrderApproveController::class)->name('orders.approve');
     Route::post('/orders/{id}/reject', AdminOrderRejectController::class)->name('orders.reject');
+    Route::post('/orders/{order}/fulfillment', AdminOrderFulfillmentController::class)->name('orders.fulfillment');
+    Route::post('/returns/{orderReturn}/review', AdminReturnReviewController::class)->name('returns.review');
 
     Route::get('/categories', CategoryIndexController::class)->name('categories.index');
     Route::post('/categories', CategoryStoreController::class)->name('categories.store');

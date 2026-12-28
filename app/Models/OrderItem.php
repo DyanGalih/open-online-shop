@@ -14,9 +14,24 @@ class OrderItem extends Model
         'order_id',
         'product_id',
         'product_name',
+        'sku',
         'price',
+        'currency',
         'quantity',
+        'line_total',
     ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'price' => 'integer',
+            'quantity' => 'integer',
+            'line_total' => 'integer',
+        ];
+    }
 
     /** @return BelongsTo<Order, $this> */
     public function order(): BelongsTo
