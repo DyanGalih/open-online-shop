@@ -12,7 +12,9 @@ class CartAddController extends Controller
 {
     public function __invoke(CartAddData $data, Request $request, CartService $cartService): RedirectResponse
     {
-        $cartService->addProduct($request, $data);
+        /** @var array<int|string, int> $cart */
+        $cart = $request->session()->get('cart', []);
+        $request->session()->put('cart', $cartService->addProduct($cart, $data));
 
         return redirect()->back()->with('success', 'Product added to cart.');
     }

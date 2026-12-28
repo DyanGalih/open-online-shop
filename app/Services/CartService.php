@@ -3,31 +3,32 @@
 namespace App\Services;
 
 use App\Data\CartAddData;
-use Illuminate\Http\Request;
 
 class CartService
 {
-    public function addProduct(Request $request, CartAddData $data): void
+    /**
+     * @param  array<int|string, int>  $cart
+     * @return array<int|string, int>
+     */
+    public function addProduct(array $cart, CartAddData $data): array
     {
-        $cart = $request->session()->get('cart', []);
-
         if (isset($cart[$data->productId])) {
             $cart[$data->productId] += $data->quantity;
         } else {
             $cart[$data->productId] = $data->quantity;
         }
 
-        $request->session()->put('cart', $cart);
+        return $cart;
     }
 
-    public function removeProduct(Request $request, string $productId): void
+    /**
+     * @param  array<int|string, int>  $cart
+     * @return array<int|string, int>
+     */
+    public function removeProduct(array $cart, string $productId): array
     {
-        $cart = $request->session()->get('cart', []);
+        unset($cart[$productId]);
 
-        if (isset($cart[$productId])) {
-            unset($cart[$productId]);
-        }
-
-        $request->session()->put('cart', $cart);
+        return $cart;
     }
 }
