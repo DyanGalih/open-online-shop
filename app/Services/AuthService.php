@@ -38,4 +38,9 @@ class AuthService
             return $user;
         });
     }
+
+    public function findUserByEmail(string $email): ?User
+    {
+        return User::where('email', $email)->first();
+    }
 }

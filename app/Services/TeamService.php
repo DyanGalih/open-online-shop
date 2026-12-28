@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Team;
 use App\Models\TeamInvitation;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 class TeamService
@@ -71,5 +72,36 @@ class TeamService
         $team->memberships()
             ->where('user_id', $user->id)
             ->delete();
+    }
+
+    /**
+     * Look up a team invitation by its code with its owning team loaded.
+     */
+    public function findInvitationByCode(string $code): ?TeamInvitation
+    {
+        return TeamInvitation::query()
+            ->with('team')
+            ->where('code', $code)
+            ->first();
+    }
+
+    /**
+     * List active pending team invitations addressed to the given email.
+     *
+     * @return Collection<int, TeamInvitation>
+     */
+    public function getPendingInvitationsForEmail(string $email): Collection
+    {
+        $normalizedEmail = strtolower($email);
+
+        return TeamInvitation::query()
+            ->with(['inviter', 'team'])
+            ->whereRaw('LOWER(email) = ?', [$normalizedEmail])
+            ->whereNull('accepted_at')
+            ->where(fn ($query) => $query
+                ->whereNull('expires_at')
+                ->orWhere('expires_at', '>=', now()))
+            ->latest()
+            ->get();
     }
 }

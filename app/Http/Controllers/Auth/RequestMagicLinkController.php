@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Data\MagicLinkRequestData;
 use App\Http\Controllers\Controller;
 use App\Mail\MagicLinkLogin;
-use App\Models\User;
+use App\Services\AuthService;
 use App\Services\SignedUrlService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\RateLimiter;
 
 class RequestMagicLinkController extends Controller
 {
-    public function __invoke(MagicLinkRequestData $data, Request $request, SignedUrlService $signedUrlService): JsonResponse|RedirectResponse
+    public function __invoke(MagicLinkRequestData $data, Request $request, SignedUrlService $signedUrlService, AuthService $authService): JsonResponse|RedirectResponse
     {
         $emailKey = 'magic-link:email:'.hash('sha256', strtolower(trim($data->email)));
         $ipKey = 'magic-link:ip:'.$request->ip();
@@ -38,7 +38,7 @@ class RequestMagicLinkController extends Controller
         RateLimiter::hit($emailKey, 3600);
         RateLimiter::hit($ipKey, 3600);
 
-        $user = User::where('email', $data->email)->first();
+        $user = $authService->findUserByEmail($data->email);
 
         if ($user) {
             $loginUrl = $signedUrlService->generateMagicLoginLink($user);
